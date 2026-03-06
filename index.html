@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repertorio - K'oz Norteño</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f8f9fa; 
+            margin: 0; 
+            padding: 20px; 
+            display: flex;
+            justify-content: center;
+        }
+        .container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+            width: 100%; 
+            max-width: 500px; 
+        }
+        h1 { 
+            text-align: center; 
+            color: #2c3e50; 
+            margin-bottom: 20px;
+        }
+        .form-group { 
+            margin-bottom: 15px; 
+        }
+        label { 
+            display: block; 
+            margin-bottom: 5px; 
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="text"], select { 
+            width: 100%; 
+            padding: 10px; 
+            border: 1px solid #ccc; 
+            border-radius: 5px; 
+            box-sizing: border-box; 
+            font-size: 16px;
+        }
+        button { 
+            background-color: #27ae60; 
+            color: white; 
+            padding: 12px 15px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-size: 16px;
+            width: 100%;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        button:hover { 
+            background-color: #219150; 
+        }
+        .export-btn { 
+            background-color: #2980b9; 
+            margin-top: 20px; 
+        }
+        .export-btn:hover { 
+            background-color: #1f6391; 
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 25px; 
+        }
+        th, td { 
+            border: 1px solid #ddd; 
+            padding: 10px; 
+            text-align: left; 
+        }
+        th { 
+            background-color: #f2f2f2; 
+            color: #333;
+        }
+        /* Colores para la tabla web */
+        .fila-verde { background-color: #e8f8f5; color: #117864; }
+        .fila-roja { background-color: #fdedec; color: #922b21; }
+        
+        .empty-message {
+            text-align: center;
+            color: #7f8c8d;
+            margin-top: 15px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Repertorio de Canciones</h1>
+        
+        <div class="form-group">
+            <label for="cancion">Nombre de la Canción:</label>
+            <input type="text" id="cancion" placeholder="Ej. El Palomito">
+        </div>
+        
+        <div class="form-group">
+            <label for="ensayada">¿Ya está ensayada?</label>
+            <select id="ensayada">
+                <option value="Sí">Sí</option>
+                <option value="No">No</option>
+            </select>
+        </div>
+        
+        <button onclick="agregarCancion()">Agregar a la lista</button>
+
+        <table id="tablaRepertorio">
+            <thead>
+                <tr>
+                    <th>Canción</th>
+                    <th>Ensayada</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+        <p id="mensajeVacio" class="empty-message">La lista está vacía.</p>
+
+        <button class="export-btn" onclick="exportarExcel()">Generar Excel con Colores</button>
+    </div>
+
+    <script>
+        let listaCanciones = [];
+
+        function agregarCancion() {
+            const inputCancion = document.getElementById('cancion');
+            const selectEnsayada = document.getElementById('ensayada');
+            
+            const cancion = inputCancion.value.trim();
+            const ensayada = selectEnsayada.value;
+
+            if (cancion === '') {
+                alert('Por favor, escribe el nombre de la canción.');
+                return;
+            }
+
+            listaCanciones.push({
+                "Canción": cancion,
+                "Ensayada": ensayada
+            });
+
+            inputCancion.value = '';
+            inputCancion.focus();
+            actualizarTabla();
+        }
+
+        function actualizarTabla() {
+            const tbody = document.querySelector('#tablaRepertorio tbody');
+            const mensajeVacio = document.getElementById('mensajeVacio');
+            
+            tbody.innerHTML = ''; 
+
+            if (listaCanciones.length > 0) {
+                mensajeVacio.style.display = 'none';
+                
+                listaCanciones.forEach(item => {
+                    const fila = document.createElement('tr');
+                    
+                    // Añadimos color también a la tabla de la página web para que combine
+                    if (item.Ensayada === 'Sí') {
+                        fila.className = 'fila-verde';
+                    } else {
+                        fila.className = 'fila-roja';
+                    }
+
+                    fila.innerHTML = `<td>${item.Canción}</td><td><strong>${item.Ensayada}</strong></td>`;
+                    tbody.appendChild(fila);
+                });
+            } else {
+                mensajeVacio.style.display = 'block';
+            }
+        }
+
+        // Función asíncrona para generar el Excel con ExcelJS
+        async function exportarExcel() {
+            if (listaCanciones.length === 0) {
+                alert('No hay canciones para exportar. Agrega algunas primero.');
+                return;
+            }
+
+            // 1. Crear el libro y la hoja
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet('Repertorio');
+
+            // 2. Definir las columnas
+            worksheet.columns = [
+                { header: 'Canción', key: 'cancion', width: 40 },
+                { header: 'Ensayada', key: 'ensayada', width: 15 }
+            ];
+
+            // 3. Estilo para la fila de encabezados
+            worksheet.getRow(1).font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+            worksheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2C3E50' } };
+            worksheet.getRow(1).alignment = { horizontal: 'center' };
+
+            // 4. Agregar los datos y colorear según el estado
+            listaCanciones.forEach(item => {
+                const row = worksheet.addRow({
+                    cancion: item.Canción,
+                    ensayada: item.Ensayada
+                });
+
+                // Definir colores ARGB (Alpha, Red, Green, Blue)
+                // Verde para "Sí", Rojo para "No"
+                const colorFondo = item.Ensayada === 'Sí' ? 'FFC6EFCE' : 'FFFFC7CE'; 
+                const colorTexto = item.Ensayada === 'Sí' ? 'FF006100' : 'FF9C0006';
+
+                // Aplicar el color a cada celda de la fila
+                row.eachCell((cell) => {
+                    cell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: colorFondo }
+                    };
+                    cell.font = {
+                        color: { argb: colorTexto },
+                        bold: true
+                    };
+                    // Centrar la columna de "Ensayada"
+                    if (cell._column._key === 'ensayada') {
+                        cell.alignment = { horizontal: 'center' };
+                    }
+                });
+            });
+
+            // 5. Generar el archivo y descargarlo
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            saveAs(blob, "Repertorio_Koz_Norteno.xlsx");
+        }
+    </script>
+</body>
+</html>
